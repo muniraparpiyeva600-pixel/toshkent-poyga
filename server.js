@@ -4,6 +4,7 @@ import { MASHINALAR, RANGLAR } from './umumiy/mashinalar.js'; import { Mashina }
 
 const PORT = +(process.env.PORT ?? 3200), ILDIZ = path.dirname(fileURLToPath(import.meta.url)), ENG_KOP = 8, XONALAR = 300, AYLANALAR = [1, 2, 3, 5];
 const KUTISH = 4500, MARRADAN_KEYIN = 45e3, JOY_SAQLASH = 25e3, BOSH_XONA = 20 * 60e3, ENG_TEZ = 95;
+const BOT_ISMLAR = ['Aziz', 'Sardor', 'Jasur', 'Bekzod', 'Timur', 'Dilshod', 'Javohir', 'Farrux', 'Bobur', 'Shoxrux', 'Ulug‘bek', 'Doston', 'Otabek', 'Rustam', 'Sanjar', 'Kamol'];
 const hozir = () => performance.now(), log = s => console.log(new Date().toTimeString().slice(0, 8), s);
 
 const TUR = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.wav': 'audio/wav' };
@@ -20,6 +21,7 @@ function oqiFayllar() {
   for (const f of ['loaders/GLTFLoader.js', 'utils/BufferGeometryUtils.js', 'libs/meshopt_decoder.module.js']) qosh('/three/' + f, path.join(T, 'examples/jsm', f));
 }
 oqiFayllar();
+
 const server = http.createServer((q, r) => {
   const u = q.url.split('?')[0];
   if (u === '/holat') { const X = [...xonalar.values()]; return r.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }).end(`ok, ${X.length} xona, ${X.reduce((n, x) => n + x.oy.length, 0)} o‘yinchi, ${X.filter(x => x.holat === 'poyga').length} poyga ketyapti\n`) }
@@ -34,6 +36,7 @@ const server = http.createServer((q, r) => {
   const gz = f.siq && /\bgzip\b/.test(q.headers['accept-encoding'] || ''); if (gz) h['content-encoding'] = 'gzip';
   r.writeHead(200, h).end(q.method === 'HEAD' ? undefined : gz ? f.siq : f.b);
 });
+
 const wifi = n => /^(wl|wi-?fi)/i.test(n) ? 1 : 0;
 export function manzillar() {
   const h = Object.entries(os.networkInterfaces()).filter(([n]) => !/^(docker|br-|veth|virbr|vmnet|tun|tap)/.test(n)).sort(([a], [b]) => wifi(b) - wifi(a)).flatMap(([, a]) => a).filter(a => a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.'));
@@ -45,10 +48,13 @@ const yubor = (ws, m) => { if (ws?.readyState === 1) ws.send(typeof m === 'strin
 const hammaga = (X, m) => { const s = JSON.stringify(m); for (const o of X.oy) yubor(o.ws, s) };
 const xato = (ws, m) => yubor(ws, { t: 'xato', m });
 const ismTozala = s => String(s ?? '').normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16);
+
 function royxat(X) {
-  X.vaqt = hozir(); hammaga(X, { t: 'xona', kod: X.kod, bosh: X.bosh, holat: X.holat, aylana: X.aylana, oy: X.oy.map(o => ({ id: o.id, ism: o.ism, mashina: o.mashina, rang: o.rang, tayyor: o.tayyor, aloqa: !!o.ws || !!o.bot, ping: o.ping, poygada: o.poygada })) });
+  X.vaqt = hozir();
+  hammaga(X, { t: 'xona', kod: X.kod, bosh: X.bosh, holat: X.holat, aylana: X.aylana, oy: X.oy.map(o => ({ id: o.id, ism: o.ism, mashina: o.mashina, rang: o.rang, tayyor: o.tayyor, aloqa: !!o.ws || !!o.bot, ping: o.ping, poygada: o.poygada })) });
 }
 const boshRang = (X, xoh, oz) => { const band = new Set(X.oy.filter(o => o !== oz).map(o => o.rang)); return RANGLAR.includes(xoh) && !band.has(xoh) ? xoh : RANGLAR.find(r => !band.has(r)) };
+
 function joyla(ws, X, m) {
   let ism = ismTozala(m.ism) || 'Haydovchi'; const band = new Set(X.oy.map(o => o.ism)); if (band.has(ism)) { let n = 2; while (band.has(`${ism.slice(0, 13)} ${n}`)) n++; ism = `${ism.slice(0, 13)} ${n}` }
   let id = 0; while (X.oy.some(o => o.id === id) || (X.holat !== 'lobbi' && X.natija.has(id))) id++;
@@ -56,12 +62,14 @@ function joyla(ws, X, m) {
   X.oy.push(o); ws.x = X; ws.o = o; if (X.bosh == null) X.bosh = id;
   yubor(ws, { t: 'kirdi', kod: X.kod, id, kalit: o.kalit, manzil: ws.mahalliy ? manzillar() : [] }); royxat(X);
 }
+
 function chiqar(X, o) {
   X.oy = X.oy.filter(q => q !== o); X.jang?.ol(o.id); if (o.ws) { o.ws.x = o.ws.o = null }
   if (!X.oy.some(q => !q.bot)) return xonalar.delete(X.kod);
   if (X.bosh === o.id) X.bosh = (X.oy.find(q => q.ws) ?? X.oy.find(q => !q.bot) ?? X.oy[0]).id;
   royxat(X); tugadimi(X);
 }
+
 function tugadimi(X) {
   if (X.holat !== 'poyga') return; const q = X.oy.filter(o => o.poygada);
   if (q.length && q.some(o => !o.marra && o.ws) && !(X.muddat && hozir() > X.muddat)) return;
@@ -70,11 +78,60 @@ function tugadimi(X) {
   hammaga(X, { t: 'natija', aylana: X.aylana, j: j.map(n => ({ id: n.id, ism: n.ism, mashina: n.mashina, rang: n.rang, vaqt: n.vaqt, eng: n.eng })) }); royxat(X); log(`xona ${X.kod}: poyga tugadi, ${j.filter(n => n.vaqt).length}/${j.length} marraga yetdi`);
 }
 
+function botQosh(X) {
+  if (X.oy.length >= ENG_KOP) return;
+  let id = 0; while (X.oy.some(p => p.id === id)) id++;
+  const band = new Set(X.oy.map(p => p.ism));
+  const boshIsmlar = BOT_ISMLAR.filter(i => !band.has(i));
+  const ism = boshIsmlar.length ? boshIsmlar[randomInt(boshIsmlar.length)] : `Bot ${id + 1}`;
+  const turlar = Object.keys(MASHINALAR), mashina = turlar[randomInt(turlar.length)];
+  const b = { id, ism, mashina, rang: null, tayyor: true, ping: 0, kalit: null, ws: null, bot: true, uzildi: 0, poygada: false };
+  b.rang = boshRang(X, null, b); X.oy.push(b);
+}
+
+function poygaBoshla(X) {
+  const q = X.oy.filter(p => p.ws || p.bot);
+  X.holat = 'poyga'; X.start = hozir() + KUTISH; X.muddat = 0; X.natija = new Map(); X.marralar = 0; X.kutishT = 0;
+  q.forEach((p, i) => {
+    const j = startJoy(i);
+    Object.assign(p, { poygada: true, marra: false, bosib: j.s, s: (j.s + UZUNLIK) % UZUNLIK, i: -1, oxir: null, yangi: null, aylanaB: X.start, n: 0 });
+    if (p.bot) { const n = nuqta(j.s, j.d); p.m = new Mashina(p.mashina, YOL); p.m.qoy(n.x, n.z, n.yaw); p.botD = (Math.random() - 0.5) * 4; p.botTez = 0.8 + Math.random() * 0.2; }
+    X.natija.set(p.id, { id: p.id, ism: p.ism, mashina: p.mashina, rang: p.rang, vaqt: null, eng: null, bosib: j.s });
+  });
+  royxat(X); hammaga(X, { t: 'start', vaqt: X.start, aylana: X.aylana, joy: q.map(p => p.id) });
+  X.jang = new Jang(q.map(p => ({ id: p.id, mashina: p.mashina })), { hozir: hozir(), yubor: (m, id) => id == null ? hammaga(X, m) : yubor(X.oy.find(p => p.id === id)?.ws, m) });
+  for (const p of q) yubor(p.ws, X.jang.manzara(p.id));
+  log(`xona ${X.kod}: poyga, ${q.length} kishi, ${X.aylana} aylana`);
+}
+
 const AMAL = {
   yarat(ws, m) {
     if (ws.x) return; if (xonalar.size >= XONALAR) return xato(ws, 'Server to‘la. Birozdan keyin urinib ko‘ring.');
     let kod; do kod = String(randomInt(10 ** KOD)).padStart(KOD, '0'); while (xonalar.has(kod));
     const X = { kod, bosh: null, holat: 'lobbi', aylana: 3, oy: [], natija: new Map(), vaqt: hozir(), start: 0, muddat: 0 }; xonalar.set(kod, X); joyla(ws, X, m); log(`xona ${kod}: ochildi`);
+  },
+  multiplayer(ws, m) {
+    if (ws.x) return; if (xonalar.size >= XONALAR) return xato(ws, 'Server to‘la. Birozdan keyin urinib ko‘ring.');
+    let X = [...xonalar.values()].find(x => x.auto && x.holat === 'lobbi' && x.oy.length < ENG_KOP);
+    if (!X) {
+      let kod; do kod = String(randomInt(10 ** KOD)).padStart(KOD, '0'); while (xonalar.has(kod));
+      X = { kod, bosh: null, holat: 'lobbi', aylana: 3, oy: [], natija: new Map(), vaqt: hozir(), start: 0, muddat: 0, auto: true, kutishT: 0 };
+      xonalar.set(kod, X); log(`xona ${kod}: avto-multiplayer ochildi`);
+    }
+    joyla(ws, X, m);
+    ws.o.tayyor = true; royxat(X);
+    const odamlar = X.oy.filter(p => !p.bot && p.ws).length;
+    if (odamlar >= ENG_KOP) return poygaBoshla(X);
+    if (odamlar >= 2 && !X.kutishT) { X.kutishT = hozir() + 30000; hammaga(X, { t: 'kutish', qoldi: 30 }); }
+    else if (odamlar < 2) hammaga(X, { t: 'kutish', qoldi: null });
+  },
+  botPoyga(ws, m) {
+    if (ws.x) return; if (xonalar.size >= XONALAR) return xato(ws, 'Server to‘la. Birozdan keyin urinib ko‘ring.');
+    let kod; do kod = String(randomInt(10 ** KOD)).padStart(KOD, '0'); while (xonalar.has(kod));
+    const X = { kod, bosh: null, holat: 'lobbi', aylana: 3, oy: [], natija: new Map(), vaqt: hozir(), start: 0, muddat: 0 };
+    xonalar.set(kod, X); joyla(ws, X, m);
+    while (X.oy.length < ENG_KOP) botQosh(X);
+    poygaBoshla(X);
   },
   kir(ws, m) {
     if (ws.x) return; if (ws.xatoKod >= 12) return xato(ws, 'Juda ko‘p noto‘g‘ri kod. Bir daqiqa kuting.');
@@ -92,23 +149,12 @@ const AMAL = {
   sozla(ws, m) { const { x: X, o } = ws; if (!X || X.bosh !== o.id || X.holat === 'poyga' || !AYLANALAR.includes(m.aylana)) return; X.aylana = m.aylana; royxat(X) },
   bot(ws) {
     const { x: X, o } = ws; if (!X || X.bosh !== o.id || X.holat !== 'lobbi' || X.oy.length >= ENG_KOP) return;
-    let id = 0; while (X.oy.some(p => p.id === id)) id++;
-    const turlar = Object.keys(MASHINALAR), mashina = turlar[randomInt(turlar.length)];
-    const b = { id, ism: `Bot ${X.oy.filter(p => p.bot).length + 1}`, mashina, rang: null, tayyor: true, ping: 0, kalit: null, ws: null, bot: true, uzildi: 0, poygada: false };
-    b.rang = boshRang(X, null, b); X.oy.push(b); royxat(X);
+    botQosh(X); royxat(X);
   },
   boshla(ws) {
     const { x: X, o } = ws; if (!X || X.bosh !== o.id || X.holat === 'poyga') return;
     const q = X.oy.filter(p => p.ws || p.bot), kut = q.filter(p => p !== o && !p.tayyor); if (kut.length) return xato(ws, `Hali tayyor emas: ${kut.map(p => p.ism).join(', ')}`);
-    X.holat = 'poyga'; X.start = hozir() + KUTISH; X.muddat = 0; X.natija = new Map(); X.marralar = 0;
-    q.forEach((p, i) => {
-      const j = startJoy(i);
-      Object.assign(p, { poygada: true, marra: false, bosib: j.s, s: (j.s + UZUNLIK) % UZUNLIK, i: -1, oxir: null, yangi: null, aylanaB: X.start, n: 0 });
-      if (p.bot) { const n = nuqta(j.s, j.d); p.m = new Mashina(p.mashina, YOL); p.m.qoy(n.x, n.z, n.yaw); p.botD = (Math.random() - 0.5) * 4; p.botTez = 0.8 + Math.random() * 0.2; }
-      X.natija.set(p.id, { id: p.id, ism: p.ism, mashina: p.mashina, rang: p.rang, vaqt: null, eng: null, bosib: j.s });
-    });
-    royxat(X); hammaga(X, { t: 'start', vaqt: X.start, aylana: X.aylana, joy: q.map(p => p.id) });
-    X.jang = new Jang(q.map(p => ({ id: p.id, mashina: p.mashina })), { hozir: hozir(), yubor: (m, id) => id == null ? hammaga(X, m) : yubor(X.oy.find(p => p.id === id)?.ws, m) }); for (const p of q) yubor(p.ws, X.jang.manzara(p.id)); log(`xona ${X.kod}: poyga, ${q.length} kishi, ${X.aylana} aylana`);
+    poygaBoshla(X);
   },
   ot(ws, m) { const { x: X, o } = ws; if (X?.jang && o.poygada && hozir() >= X.start) X.jang.ot(o.id, m.i | 0, m.orqa === true, hozir()) },
   urildi(ws, m) { const { x: X, o } = ws; if (X?.jang && o.poygada && Number.isFinite(m.v)) X.jang.devor(o.id, m.v, hozir()) },
@@ -174,10 +220,36 @@ wss.on('connection', (ws, q) => {
     } catch (e) { if (!(e instanceof SyntaxError)) console.error(e) }
   });
 });
-const soat = [setInterval(tarqat, 1000 / HZ),
-  setInterval(() => { for (const ws of wss.clients) ws.soni = 0 }, 1000), setInterval(() => { for (const ws of wss.clients) ws.xatoKod = 0 }, 60e3),
+
+const soat = [
+  setInterval(tarqat, 1000 / HZ),
+  setInterval(() => { for (const ws of wss.clients) ws.soni = 0 }, 1000),
+  setInterval(() => { for (const ws of wss.clients) ws.xatoKod = 0 }, 60e3),
   setInterval(() => { for (const ws of wss.clients) { if (++ws.jim > 5) { ws.terminate(); continue } ws.pingT = hozir(); ws.ping() } }, 2000),
-  setInterval(() => { const n = hozir(); for (const X of [...xonalar.values()]) { for (const o of [...X.oy]) if (!o.ws && !o.bot && n - o.uzildi > (X.holat === 'poyga' ? JOY_SAQLASH : 10e3)) chiqar(X, o); if (X.oy.length && X.holat !== 'poyga') hammaga(X, { t: 'ping', p: X.oy.map(o => [o.id, o.ping]) }); if (n - X.vaqt > BOSH_XONA && X.holat !== 'poyga') { hammaga(X, { t: 'yopiq' }); for (const o of X.oy) if (o.ws) o.ws.x = o.ws.o = null; xonalar.delete(X.kod) } } }, 2000)];
+  setInterval(() => {
+    const n = hozir();
+    for (const X of [...xonalar.values()]) {
+      for (const o of [...X.oy]) if (!o.ws && !o.bot && n - o.uzildi > (X.holat === 'poyga' ? JOY_SAQLASH : 10e3)) chiqar(X, o);
+      if (X.oy.length && X.holat !== 'poyga') hammaga(X, { t: 'ping', p: X.oy.map(o => [o.id, o.ping]) });
+      if (n - X.vaqt > BOSH_XONA && X.holat !== 'poyga') { hammaga(X, { t: 'yopiq' }); for (const o of X.oy) if (o.ws) o.ws.x = o.ws.o = null; xonalar.delete(X.kod) }
+    }
+  }, 2000),
+  setInterval(() => {
+    const n = hozir();
+    for (const X of xonalar.values()) {
+      if (!X.auto || X.holat !== 'lobbi') continue;
+      const odamlar = X.oy.filter(p => !p.bot && p.ws).length;
+      if (odamlar < 2) { if (X.kutishT) { X.kutishT = 0; hammaga(X, { t: 'kutish', qoldi: null }); } continue; }
+      if (!X.kutishT) X.kutishT = n + 30000;
+      const qoldi = Math.ceil((X.kutishT - n) / 1000);
+      if (qoldi <= 0) {
+        while (X.oy.length < ENG_KOP) botQosh(X);
+        poygaBoshla(X);
+      } else hammaga(X, { t: 'kutish', qoldi });
+    }
+  }, 1000)
+];
+
 export const yop = () => { soat.forEach(clearInterval); for (const w of wss.clients) w.terminate(); server.close() };
 server.on('error', e => { console.error(e.code === 'EADDRINUSE' ? `${PORT}-port band. Boshqasini tanlang: PORT=3201 npm start` : e); process.exit(1) });
 export const tayyor = new Promise(ok => server.listen(PORT, () => {
