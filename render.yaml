@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: toshkent-poyga
+    runtime: docker
+    plan: free
+    healthCheckPath: /holat
+    envVars:
+      - key: NODE_ENV
+        value: production
