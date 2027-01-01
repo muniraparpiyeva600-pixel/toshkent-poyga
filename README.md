@@ -13,6 +13,19 @@ Oynada ikki xil manzil chiqadi. `localhost` faqat shu kompyuterda ochiladi. Ikki
 
 Boshqa qurilmada ochilmasa, odatda kompyuterning xavfsizlik devori 3200-portni to‘sgan bo‘ladi. Portni almashtirish: `PORT=4000 ./ishga-tushirish.sh`.
 
+## Internet orqali multiplayer server
+
+Loyihani umumiy internetga chiqarish uchun Docker konfiguratsiyasi va Render Blueprint qo‘shilgan.
+
+1. GitHub repozitoriyingizni Render hisobiga ulang.
+2. Render’da **New → Blueprint** ni tanlang va ushbu repozitoriyani belgilang.
+3. Render `render.yaml` orqali servisni yaratadi. Server `PORT` muhit o‘zgaruvchisidan foydalanadi, WebSocket manzili esa shu domenning `/ws` yo‘lida ishlaydi.
+4. Deploy tugagach, Render bergan `https://...onrender.com` manzilini oching va boshqa internet tarmog‘idagi do‘stlaringizga ham yuboring.
+
+**Muhim:** Render’ning bepul rejasi uzoq vaqt so‘rov bo‘lmasa uxlab qolishi mumkin. Shu sabab u 24/7 uzluksiz o‘yin serveri kafolati emas; uyg‘onish vaqtida birinchi ulanish sekinlashishi mumkin. Doimiy multiplayer uchun doim ishlaydigan VPS yoki pullik hosting kerak bo‘ladi.
+
+Server holatini tekshirish: `https://SIZNING-DOMENINGIZ/holat`.
+
 ## O‘yin
 
 1. Ismingizni yozing, mashina va rang tanlang, **Xona ochish** ni bosing.
