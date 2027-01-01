@@ -252,6 +252,6 @@ const soat = [
 
 export const yop = () => { soat.forEach(clearInterval); for (const w of wss.clients) w.terminate(); server.close() };
 server.on('error', e => { console.error(e.code === 'EADDRINUSE' ? `${PORT}-port band. Boshqasini tanlang: PORT=3201 npm start` : e); process.exit(1) });
-export const tayyor = new Promise(ok => server.listen(PORT, () => {
+export const tayyor = new Promise(ok => server.listen(PORT, '0.0.0.0', () => {
   const p = server.address().port; ok(p); console.log(`\nToshkent poyga yoqildi.\n\n  Shu kompyuterda:        http://localhost:${p}`); for (const m of manzillar()) console.log(`  Boshqa qurilmalarda:    ${m}`); console.log('\nHammasi bitta Wi-Fi’da bo‘lsin. To‘xtatish: Ctrl+C\n');
 }));
