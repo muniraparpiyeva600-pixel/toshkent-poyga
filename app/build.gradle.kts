@@ -14,8 +14,8 @@ android {
         applicationId = "uz.rp.toshkentpoyga"
         minSdk = 23
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.4"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
@@ -62,7 +62,7 @@ val prepareNodeProject by tasks.registering(Copy::class) {
     from(rootProject.file("modellar")) { into("modellar") }
     from(rootProject.file("ovozlar")) { into("ovozlar") }
     from(rootProject.file("node_modules")) { into("node_modules") }
-    into(nodeProjectAssets)
+    into(nodeProjectAssets.map { it.dir("nodejs-project") })
 }
 
 tasks.named("preBuild").configure {
