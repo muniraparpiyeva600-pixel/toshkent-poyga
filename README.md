@@ -2,6 +2,17 @@
 
 Brauzerda o‘ynaladigan mashina poygasi, Blur (2010) uslubidagi aslahalar bilan. Bir kishi xona ochadi va 3 xonali kod oladi, qolganlar shu kod va ismi bilan kiradi. Bitta xonada 8 tagacha o‘yinchi.
 
+## Android APK: internetsiz va Wi-Fi
+
+Android ilovasi o‘yin fayllari va Node.js ish muhitini APK ichida olib yuradi. Ishlash uchun Render, VPS yoki tashqi internet serveri kerak emas.
+
+- **Botlar bilan:** ilovani oching, “Shu telefon — xona ochish / botlar”ni tanlang, keyin “Botlar bilan poyga”ni bosing.
+- **Bir Wi-Fi’da:** xona egasi o‘z telefonida “Shu telefon — xona ochish / botlar”ni tanlaydi va “Xona ochish”ni bosadi. Lobbida ko‘rsatilgan IP manzilni do‘stlariga beradi.
+- **Ulanadigan telefonlar:** hammasi o‘sha Wi-Fi’da bo‘lsin. Ilovada “Boshqa telefonga ulanish”ni tanlab, xona egasining IP manzilini kiriting; keyin 3 xonali xona kodini yozing.
+- Xona egasi lobbida “Bot qo‘shish” orqali botlarni ham qo‘sha oladi.
+
+Xona egasining telefoni Wi-Fi tarmog‘idagi mahalliy o‘yin serveri vazifasini bajaradi. Internet/cloud server ishlatilmaydi.
+
 ## Ishga tushirish
 
 [Node.js](https://nodejs.org) kerak (18 yoki yangiroq). Birinchi safar kutubxonalarni yuklash uchun internet kerak bo‘ladi, keyin kerak emas.
