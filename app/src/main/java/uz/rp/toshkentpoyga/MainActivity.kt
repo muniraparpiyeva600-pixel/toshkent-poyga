@@ -174,7 +174,7 @@ class MainActivity : Activity() {
             .setPositiveButton("Ulanish") { _, _ ->
                 val ip = input.text.toString().trim()
                 val valid = ip.matches(Regex("^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}$")) &&
-                    ip.split(".").all { it.toIntOrNull() in 0..255 }
+                    ip.split(".").all { part -> val number = part.toIntOrNull(); number != null && number in 0..255 }
                 if (!valid) {
                     Toast.makeText(this, "IP manzil noto‘g‘ri", Toast.LENGTH_LONG).show()
                     showHostIpDialog()
