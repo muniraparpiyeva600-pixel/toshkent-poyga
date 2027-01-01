@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
+import android.util.Log
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -85,6 +86,7 @@ class MainActivity : Activity() {
             return
         }
 
+        if (!loadNodeLibraries()) return
         startLocalNode()
         waitForLocalServer()
     }
@@ -106,13 +108,49 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun loadNodeLibraries(): Boolean {
+        return try {
+            // Keep the load order used by the official Node.js Mobile Android sample.
+            System.loadLibrary("native-lib")
+            System.loadLibrary("node")
+            true
+        } catch (e: UnsatisfiedLinkError) {
+            Log.e("ToshkentPoyga", "Node.js native libraries could not be loaded", e)
+            AlertDialog.Builder(this)
+                .setTitle("O‘yin ishga tushmadi")
+                .setMessage("Android uchun Node.js kutubxonasi yuklanmadi. Tafsilot: ${e.message}")
+                .setPositiveButton("Yopish", null)
+                .show()
+            false
+        } catch (e: SecurityException) {
+            Log.e("ToshkentPoyga", "Native library loading was blocked", e)
+            Toast.makeText(this, "Node.js kutubxonasiga ruxsat berilmadi: ${e.message}", Toast.LENGTH_LONG).show()
+            false
+        }
+    }
+
     private fun startLocalNode() {
         if (nodeStarted) return
         nodeStarted = true
         val script = File(filesDir, "nodejs-project/server.js").absolutePath
-        Thread {
-            startNodeWithArguments(arrayOf("node", script))
-        }.start()
+        Thread({
+            try {
+                val result = startNodeWithArguments(arrayOf("node", script))
+                Log.e("ToshkentPoyga", "Node.js server stopped with code $result")
+                runOnUiThread {
+                    Toast.makeText(this, "O‘yin serveri to‘xtadi (kod: $result). Ilovani qayta oching.", Toast.LENGTH_LONG).show()
+                }
+            } catch (e: Throwable) {
+                Log.e("ToshkentPoyga", "Node.js server failed to start", e)
+                runOnUiThread {
+                    AlertDialog.Builder(this)
+                        .setTitle("O‘yin serveri xatosi")
+                        .setMessage(e.toString())
+                        .setPositiveButton("Yopish", null)
+                        .show()
+                }
+            }
+        }, "ToshkentPoyga-Node").start()
     }
 
     private fun waitForLocalServer() {
@@ -199,10 +237,5 @@ class MainActivity : Activity() {
 
     companion object {
         @Volatile private var nodeStarted = false
-
-        init {
-            System.loadLibrary("node")
-            System.loadLibrary("native-lib")
-        }
     }
 }
