@@ -65,7 +65,62 @@ const tugmalar = new Tugmalar(), TUGMA = { KeyW: 'gaz', KeyS: 'tormoz', KeyA: 'c
 addEventListener('keydown', e => { if (ekran !== 'poyga' || $('sozlama').open) return; const k = TUGMA[e.code]; if (k) { if (!e.repeat) tugmalar.yoz(e.timeStamp, e.code, k); e.preventDefault() } if (/^(ArrowUp|ArrowDown|Tab)$/.test(e.code)) e.preventDefault(); if (e.repeat) return; if (e.code === 'ArrowUp') jang.ot(false); if (e.code === 'ArrowDown') jang.ot(true); if (e.code === 'KeyF') jang.keyingi(); if (/^Digit[123]$/.test(e.code)) jang.tanla(+e.code[5] - 1); if (e.code === 'KeyR') qaytar(); if (e.code === 'KeyC') poyga.kam = 1 - (poyga.kam || 0); if (e.code === 'Escape') { e.preventDefault(); sozOch() } });
 addEventListener('keyup', e => { if (TUGMA[e.code] && ekran === 'poyga') tugmalar.yoz(e.timeStamp, e.code, null) }); addEventListener('blur', () => { tugmalar.tozala() });
 if (matchMedia('(pointer: coarse)').matches) B.dataset.tegish = ''; addEventListener('touchstart', () => { B.dataset.tegish = '' }, { once: true, passive: true });
-for (const b of document.querySelectorAll('.tegish button')) { const k = b.dataset.k, off = e => { tugmalar.yoz(e.timeStamp, 'touch' + e.pointerId, null); b.classList.remove('bos') }; b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); if (k === 'qayt') return qaytar(); if (k === 'otOld' || k === 'otOrqa') { b.classList.add('bos'); return jang.ot(k === 'otOrqa') } tugmalar.yoz(e.timeStamp, 'touch' + e.pointerId, k); b.classList.add('bos') }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = off; b.oncontextmenu = e => e.preventDefault() }
+const tegishTugmalar = [...document.querySelectorAll('.tegish button')];
+let joyTahrir = false, surilayotgan = null;
+let tugmaJoylari = xotira.ol('tugmaJoylari', {});
+function tugmaJoylariniQoy() {
+  for (const b of tegishTugmalar) {
+    const p = tugmaJoylari[b.dataset.k];
+    if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) continue;
+    b.style.left = (p.x * 100) + '%'; b.style.top = (p.y * 100) + '%';
+    b.style.right = 'auto'; b.style.bottom = 'auto';
+  }
+}
+function tugmaJoyiniSaqlash(b) {
+  const r = b.getBoundingClientRect(), h = $('hud').getBoundingClientRect();
+  tugmaJoylari[b.dataset.k] = {
+    x: Math.max(0, Math.min(1 - r.width / h.width, (r.left - h.left) / h.width)),
+    y: Math.max(0, Math.min(1 - r.height / h.height, (r.top - h.top) / h.height))
+  };
+}
+tugmaJoylariniQoy();
+$('joylash').onclick = () => {
+  $('sozlama').close(); joyTahrir = true; B.dataset.joyTahrir = '';
+  $('joySaqlash').hidden = false;
+  $('xabar').textContent = 'Tugmalarni barmog‘ingiz bilan suring. Tugagach “Joylashuvni saqlash”ni bosing.';
+};
+$('joySaqlash').onclick = () => {
+  for (const b of tegishTugmalar) tugmaJoyiniSaqlash(b);
+  xotira.qoy('tugmaJoylari', tugmaJoylari); joyTahrir = false;
+  delete B.dataset.joyTahrir; $('joySaqlash').hidden = true; $('xabar').textContent = '';
+};
+$('joyReset').onclick = () => {
+  tugmaJoylari = {}; xotira.qoy('tugmaJoylari', tugmaJoylari);
+  for (const b of tegishTugmalar) { b.style.left = ''; b.style.top = ''; b.style.right = ''; b.style.bottom = ''; }
+};
+for (const b of tegishTugmalar) {
+  const k = b.dataset.k;
+  const off = e => {
+    if (joyTahrir) { surilayotgan = null; b.classList.remove('sur'); return; }
+    tugmalar.yoz(e.timeStamp, 'touch' + e.pointerId, null); b.classList.remove('bos');
+  };
+  b.onpointerdown = e => {
+    e.preventDefault(); b.setPointerCapture(e.pointerId);
+    if (joyTahrir) { surilayotgan = b; b.classList.add('sur'); return; }
+    if (k === 'qayt') return qaytar();
+    if (k === 'otOld' || k === 'otOrqa') { b.classList.add('bos'); return jang.ot(k === 'otOrqa'); }
+    tugmalar.yoz(e.timeStamp, 'touch' + e.pointerId, k); b.classList.add('bos');
+  };
+  b.onpointermove = e => {
+    if (!joyTahrir || surilayotgan !== b) return;
+    const h = $('hud').getBoundingClientRect(), r = b.getBoundingClientRect();
+    const x = Math.max(0, Math.min(h.width - r.width, e.clientX - h.left - r.width / 2));
+    const y = Math.max(0, Math.min(h.height - r.height, e.clientY - h.top - r.height / 2));
+    b.style.left = x + 'px'; b.style.top = y + 'px'; b.style.right = 'auto'; b.style.bottom = 'auto';
+  };
+  b.onpointerup = b.onpointercancel = b.onlostpointercapture = off;
+  b.oncontextmenu = e => e.preventDefault();
+}
 function gamepad() {
   const k = { gaz: 0, tormoz: 0, rul: 0, qol: 0 };
   for (const g of navigator.getGamepads?.() ?? []) { if (!g || g.mapping !== 'standard') continue; const x = g.axes[0], m = Math.max(0, (Math.abs(x) - .1) / .9); if (m && !k.rul) k.rul = -Math.sign(x) * Math.min(1, m) ** 1.18; k.gaz = Math.max(k.gaz, g.buttons[7].value); k.tormoz = Math.max(k.tormoz, g.buttons[6].value); if (g.buttons[0].pressed) k.qol = 1; if (g.buttons[3].pressed && !poyga.gpR) qaytar(); poyga.gpR = g.buttons[3].pressed; const q = [5, 4, 2].map(i => g.buttons[i].pressed), e = poyga.gpQ ?? q; if (q[0] && !e[0]) jang.ot(false); if (q[1] && !e[1]) jang.ot(true); if (q[2] && !e[2]) jang.keyingi(); poyga.gpQ = q; poyga.gp = g }
