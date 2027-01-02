@@ -211,7 +211,29 @@ $('sifat').replaceChildren(...[['avto', 'Avto'], ['past', 'Past'], ['orta', 'Oâ€
 $('aylanalar').replaceChildren(...[1, 2, 3, 5].map(k => { const b = tugma('tn', k, () => yubor({ t: 'sozla', aylana: k })); b.dataset.k = k; return b }));
 
 function kir(m) { men.ism = $('ism').value.trim(); if (!men.ism) { $('ism').focus(); return xato('Avval ismingizni yozing.') } xotira.qoy('ism', men.ism); ovoz.yoq(); uz(); ulan({ ...m, ism: men.ism, mashina: men.mashina, rang: men.rang }) }
-$('yarat').onclick = () => kir({ t: 'yarat' }); $('botBilan').onclick = () => kir({ t: 'botPoyga' }); $('kirForm').onsubmit = e => { e.preventDefault(); const k = $('kod').value.replace(/\D/g, ''); if (k.length !== KOD) { $('kod').focus(); return xato(`Kod ${KOD} ta raqamdan iborat.`) } kir({ t: 'kir', kod: k }) }; $('kod').oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, KOD) };
+
+function offlineBoshlash() {
+  men.ism = $('ism').value.trim();
+  if (!men.ism) { $('ism').focus(); return xato('Avval ismingizni yozing.') }
+  xotira.qoy('ism', men.ism);
+  ovoz.yoq();
+  uz();
+
+  id = 0;
+  xona = {
+    kod: '000',
+    bosh: 0,
+    holat: 'poyga',
+    aylana: 3,
+    oy: [{ id: 0, ism: men.ism, mashina: men.mashina, rang: men.rang, tayyor: true, aloqa: true, poygada: true }]
+  };
+
+  boshla({ vaqt: performance.now() + 3200, aylana: 3, joy: [0] });
+}
+
+$('yarat').onclick = offlineBoshlash;
+$('botBilan').hidden = true;
+$('kirForm').hidden = true; $('kirForm').onsubmit = e => { e.preventDefault(); const k = $('kod').value.replace(/\D/g, ''); if (k.length !== KOD) { $('kod').focus(); return xato(`Kod ${KOD} ta raqamdan iborat.`) } kir({ t: 'kir', kod: k }) }; $('kod').oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, KOD) };
 $('botQosh').onclick = () => yubor({ t: 'bot' });
 $('tayyor').onclick = () => { ovoz.yoq(); const o = oz(); if (xona.bosh === id) yubor({ t: 'boshla' }); else yubor({ t: 'tayyor', v: !o.tayyor }) }; $('yana').onclick = () => yubor({ t: 'lobbi' }); $('chiq').onclick = () => { yubor({ t: 'chiq' }); ketdi() };
 $('nusxa').onclick = async () => { const h = `${manzil[0] ?? location.origin}/?kod=${xona.kod}`; let ok = false; try { await navigator.clipboard.writeText(h); ok = true } catch { const t = el('textarea'); t.value = h; document.body.append(t); t.select(); ok = document.execCommand('copy'); t.remove() } $('nusxa').textContent = ok ? 'Havola nusxalandi' : h; setTimeout(() => { $('nusxa').textContent = 'Havolani nusxalash' }, 2500) };
