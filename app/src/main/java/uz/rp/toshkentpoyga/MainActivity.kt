@@ -97,8 +97,12 @@ class MainActivity : Activity() {
             return
         }
 
-        // Node.js ilova ochilishi bilan emas, faqat xona egasi rejimida ishga tushadi.
-        showConnectionDialog()
+        // Tanlov oynasi olib tashlandi: ilova ochilishi bilan mahalliy o‘yin serveri
+        // avtomatik ishga tushadi va o‘yin kontenti darhol WebView'ga yuklanadi.
+        if (loadNodeLibraries()) {
+            startLocalNode()
+            waitForLocalServer()
+        }
     }
 
     private fun isPrivateLanHost(host: String): Boolean {
@@ -190,8 +194,7 @@ class MainActivity : Activity() {
             runOnUiThread {
                 if (ready) web.loadUrl(localUrl)
                 else {
-                    Toast.makeText(this, "Mahalliy server 15 soniyada ishga tushmadi.", Toast.LENGTH_LONG).show()
-                    showConnectionDialog()
+                    Toast.makeText(this, "O‘yin serveri ishga tushmadi.", Toast.LENGTH_LONG).show()
                 }
             }
         }.start()
@@ -299,7 +302,7 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Android API")
     override fun onBackPressed() {
-        if (::web.isInitialized && web.canGoBack()) web.goBack() else showConnectionDialog()
+        if (::web.isInitialized && web.canGoBack()) web.goBack() else finish()
     }
 
     override fun onDestroy() {
