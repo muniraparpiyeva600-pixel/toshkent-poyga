@@ -18,7 +18,7 @@ export class JangSahna {
       this.qutiM[t] = new T.MeshBasicMaterial({ color: QUROL[t].rang, transparent: true, opacity: .9, toneMapped: false });
     }
     this.buyum = BUYUMLAR.map((b, i) => {
-      const g = new T.Group(), quti = new T.Mesh(qutiG, qutiM.nitro), qirra = new T.LineSegments(new T.EdgesGeometry(qutiG), new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8 }));
+      const g = new T.Group(), quti = new T.Mesh(qutiG, this.qutiM.nitro), qirra = new T.LineSegments(new T.EdgesGeometry(qutiG), new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8 }));
       const s = new T.Sprite(this.bm.nitro), y = yer(5.2, this.ym.nitro);
       quti.rotation.set(.35, .35, 0); s.position.y = 1.45; s.scale.setScalar(1.65); y.position.y = .05;
       g.add(quti, qirra, s, y); g.position.set(b.x, 0, b.z); g.visible = false;
