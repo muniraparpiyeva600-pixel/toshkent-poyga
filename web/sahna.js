@@ -29,7 +29,15 @@ const tort = (P, a, b, c, d) => P.push(...a, ...b, ...c, ...b, ...d, ...c);
 
 export class Sahna {
   constructor(canvas) {
-    this.r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); this.r.toneMapping = T.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.12;
+    // Telefonlarda GPU/xotira yukini keskin kamaytirish.
+    // Ayniqsa Redmi 10C kabi qurilmalarda WebGL haddan tashqari yuklansa APK yopilib qolishi mumkin.
+    this.mobil = matchMedia('(pointer: coarse)').matches || innerWidth <= 800;
+    this.r = new T.WebGLRenderer({
+      canvas,
+      antialias: !this.mobil,
+      powerPreference: this.mobil ? 'low-power' : 'high-performance',
+      preserveDrawingBuffer: false
+    }); this.r.toneMapping = T.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.12;
     this.s = new T.Scene(); this.s.fog = new T.Fog(OSMON.tuman, 90, 620); this.kam = new T.PerspectiveCamera(62, 1, 0.1, 1500);
     this.mash = new Map(); this.model = {}; this.vaqt = 0; this.silk = 0; this.kp = V(0, 6, 20); this.kq = V(0, 1, 0); this.kv = V(0, 0, 0); this.olcham = 1; this.nurT = nurRasm();
     this.osmon(); this.yol(); this.shahar(); this.belgi(); this.effekt();
@@ -41,7 +49,9 @@ export class Sahna {
     const d = new T.Mesh(new T.SphereGeometry(1200, 32, 16), m); d.renderOrder = -1; d.frustumCulled = false; this.s.add(d); this.gumbazOsmon = d;
     this.s.add(new T.HemisphereLight(0x9fb0ff, 0x6b5a58, 1.55)); const q = new T.DirectionalLight(0xffb27a, 2.3); q.position.set(97, 26, 24); this.s.add(q);
     const p = new T.PMREMGenerator(this.r), e = new T.Scene(); e.add(d.clone()); const yer = new T.Mesh(new T.CircleGeometry(900, 24), new T.MeshBasicMaterial({ color: 0x3a3440 })); yer.rotation.x = -Math.PI / 2; yer.position.y = -8; e.add(yer);
-    this.muhit = p.fromScene(e, 0.02, 0.1, 2000).texture; p.dispose();
+    // Mobil qurilmada PMREM juda ko‘p GPU/xotira talab qiladi.
+    this.muhit = this.mobil ? null : p.fromScene(e, 0.02, 0.1, 2000).texture;
+    p.dispose();
   }
   yol() {
     const s = this.s, yer = new T.Mesh(new T.PlaneGeometry(2400, 2400), new T.MeshLambertMaterial({ color: 0x3c423a })); yer.rotation.x = -Math.PI / 2; yer.position.y = -0.12; s.add(yer);
@@ -72,13 +82,15 @@ export class Sahna {
       for (let i = 0; i < 4; i++) { const e = b[i], f = b[(i + 1) % 4], L = Math.round((i % 2 ? d : w) / 3) / 8; tort(P, q(f[0], 0, f[1]), q(e[0], 0, e[1]), q(f[0], h, f[1]), q(e[0], h, e[1])); U.push(o, 0, o + L, 0, o, uy, o + L, 0, o + L, uy, o, uy) }
       tort(P, q(...[b[0][0], h, b[0][1]]), q(b[3][0], h, b[3][1]), q(b[1][0], h, b[1][1]), q(b[2][0], h, b[2][1])); for (let i = 0; i < 6; i++) U.push(.01, .01); for (let i = 0; i < 30; i++) C.push(...(i > 23 ? r.map(k => k * .55) : r));
     };
-    const y = {}; for (let x = -520; x < 540; x += 31) for (let z = -190; z < 440; z += 31) { const px = x + tas(-5, 5), pz = z + tas(-5, 5), n = yaqin(px, pz, -1, y), m = Math.hypot(px - X[n.i], pz - Z[n.i]); if (m < 30 || Math.hypot(px + 38, pz - 190) < 62 || (px > 330 && Math.abs(pz) < 34) || tas() < .1) continue; const uz = Math.min(1, m / 160), r = rang[tas(0, 6) | 0], h = tas(9, 17) + (tas() < .3 ? tas(8, 26) : 0) * (.6 + uz); quti(px, pz, tas(13, 23), tas(12, 19), h, m < 60 ? Math.atan2(-TZ[n.i], TX[n.i]) : 0, r.map(k => k * tas(.85, 1.05))) }
+    const y = {};
+    const qadamShahar = this.mobil ? 46 : 31;
+    for (let x = -520; x < 540; x += qadamShahar) for (let z = -190; z < 440; z += qadamShahar) { const px = x + tas(-5, 5), pz = z + tas(-5, 5), n = yaqin(px, pz, -1, y), m = Math.hypot(px - X[n.i], pz - Z[n.i]); if (m < 30 || Math.hypot(px + 38, pz - 190) < 62 || (px > 330 && Math.abs(pz) < 34) || tas() < .1) continue; const uz = Math.min(1, m / 160), r = rang[tas(0, 6) | 0], h = tas(9, 17) + (tas() < .3 ? tas(8, 26) : 0) * (.6 + uz); quti(px, pz, tas(13, 23), tas(12, 19), h, m < 60 ? Math.atan2(-TZ[n.i], TX[n.i]) : 0, r.map(k => k * tas(.85, 1.05))) }
     s.add(new T.Mesh(bolak(P, U, C), new T.MeshLambertMaterial({ map: oyna(false), emissiveMap: oyna(true), emissive: 0xffffff, emissiveIntensity: .95, vertexColors: true })));
     // Chinorlar va chiroqlar.
-    const jo = [], ch = []; for (let i = 0; i < N; i += 7) for (const t of [-1, 1]) { const d = t * (DEVOR + tas(3.4, 6)), [x, , z] = lateral(i + (tas(0, 5) | 0), d), n = yaqin(x, z, -1, y); if (Math.abs(n.d) > DEVOR + 3 && tas() < .8 && !(n.s < 14 || n.s > UZUNLIK - 6)) jo.push([x, z, tas(.8, 1.35)]) }
+    const jo = [], ch = []; for (let i = 0; i < N; i += this.mobil ? 12 : 7) for (const t of [-1, 1]) { const d = t * (DEVOR + tas(3.4, 6)), [x, , z] = lateral(i + (tas(0, 5) | 0), d), n = yaqin(x, z, -1, y); if (Math.abs(n.d) > DEVOR + 3 && tas() < .8 && !(n.s < 14 || n.s > UZUNLIK - 6)) jo.push([x, z, tas(.8, 1.35)]) }
     const tana = new T.InstancedMesh(new T.CylinderGeometry(.16, .28, 4, 6).translate(0, 2, 0), new T.MeshLambertMaterial({ color: 0x8d7f6d }), jo.length), barg = new T.InstancedMesh(new T.IcosahedronGeometry(2.3, 1).scale(1, 1.25, 1).translate(0, 5.7, 0), new T.MeshLambertMaterial({ flatShading: true }), jo.length), o = new T.Object3D();
     jo.forEach(([x, z, k], i) => { o.position.set(x, 0, z); o.scale.setScalar(k); o.rotation.y = k * 9; o.updateMatrix(); tana.setMatrixAt(i, o.matrix); barg.setMatrixAt(i, o.matrix); barg.setColorAt(i, c.setHSL(tas(.22, .31), tas(.25, .4), tas(.2, .3))) }); s.add(tana, barg);
-    for (let i = 4, t = 1; i < N - 6; i += 17, t = -t) ch.push([...lateral(i, t * (DEVOR + 1.1)), Math.atan2(-TZ[i], TX[i]) + (t > 0 ? Math.PI : 0), lateral(i, t * 4.2), lateral(i, t * (DEVOR - 1.4), 7.7)]);
+    for (let i = 4, t = 1; i < N - 6; i += this.mobil ? 28 : 17, t = -t) ch.push([...lateral(i, t * (DEVOR + 1.1)), Math.atan2(-TZ[i], TX[i]) + (t > 0 ? Math.PI : 0), lateral(i, t * 4.2), lateral(i, t * (DEVOR - 1.4), 7.7)]);
     const ust = new T.InstancedMesh(new T.CylinderGeometry(.07, .12, 7.8, 5).translate(0, 3.9, 0), new T.MeshLambertMaterial({ color: 0x3a3f4a }), ch.length), qol = new T.InstancedMesh(new T.BoxGeometry(.16, .12, 2.7).translate(0, 7.8, -1.2), ust.material, ch.length), dog = new T.InstancedMesh(new T.PlaneGeometry(17, 15).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: this.nurT, color: 0xffb765, transparent: true, opacity: .34, blending: T.AdditiveBlending, depthWrite: false, fog: false }), ch.length), G = [];
     ch.forEach(([x, , z, a, p, g], i) => { o.position.set(x, 0, z); o.scale.setScalar(1); o.rotation.y = a; o.updateMatrix(); ust.setMatrixAt(i, o.matrix); qol.setMatrixAt(i, o.matrix); o.position.set(p[0], .035, p[2]); o.updateMatrix(); dog.setMatrixAt(i, o.matrix); G.push(...g) }); s.add(ust, qol, dog);
     const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.Float32BufferAttribute(G, 3)); s.add(new T.Points(gg, new T.PointsMaterial({ map: this.nurT, color: 0xffd9a0, size: 3.4, transparent: true, blending: T.AdditiveBlending, depthWrite: false })));
@@ -223,7 +235,9 @@ export class Sahna {
   }
   siljit(fx, fy) { const { clientWidth: w, clientHeight: h } = this.r.domElement; if (fx || fy) this.kam.setViewOffset(w, h, w * fx, h * fy, w, h); else this.kam.clearViewOffset() }
   olchov(olcham = this.olcham) {
-    this.olcham = olcham; const c = this.r.domElement, w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio, 2) * olcham; this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.kam.aspect = w / h; this.kam.updateProjectionMatrix(); this.nuqtaO.value = h * pr * .8;
+    this.olcham = olcham; const c = this.r.domElement, w = innerWidth, h = innerHeight;
+    // Telefonda 1x pixel ratio yetarli: bu GPU yukini ancha kamaytiradi.
+    const pr = Math.min(devicePixelRatio, this.mobil ? 1.15 : 2) * olcham; this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.kam.aspect = w / h; this.kam.updateProjectionMatrix(); this.nuqtaO.value = h * pr * .8;
   }
   chiz(dt) {
     this.vaqt += dt; this.gumbazOsmon.position.copy(this.kam.position);
