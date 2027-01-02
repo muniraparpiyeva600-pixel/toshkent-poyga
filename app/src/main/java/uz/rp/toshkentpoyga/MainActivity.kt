@@ -2,11 +2,10 @@ package uz.rp.toshkentpoyga
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.net.Uri
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.view.WindowManager
-import android.util.Log
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -32,12 +31,14 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_FULLSCREEN
-            or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-            or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-            or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-            or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-            or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN)
+        window.decorView.systemUiVisibility = (
+            View.SYSTEM_UI_FLAG_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+        )
 
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -55,21 +56,29 @@ class MainActivity : Activity() {
         web.settings.mediaPlaybackRequiresUserGesture = false
         web.settings.allowFileAccess = false
         web.settings.allowContentAccess = false
+
         web.webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView?, newProgress: Int) {
                 progress.progress = newProgress
                 progress.visibility = if (newProgress >= 100) View.GONE else View.VISIBLE
             }
         }
+
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val host = request.url.host ?: return true
-                return host != "127.0.0.1" && host != "localhost"
+                return host != "127.0.0.1" &&
+                    host != "localhost" &&
+                    !isPrivateLanHost(host)
             }
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                 if (request.isForMainFrame) {
-                    Toast.makeText(this@MainActivity, "Mahalliy o‘yin serveri ishga tushmadi. Ilovani qayta oching.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(
+                        this@MainActivity,
+                        "O‘yin serveriga ulanib bo‘lmadi: ${error.description}",
+                        Toast.LENGTH_LONG
+                    ).show()
                 }
             }
         }
@@ -86,9 +95,16 @@ class MainActivity : Activity() {
             return
         }
 
-        if (!loadNodeLibraries()) return
-        startLocalNode()
-        waitForLocalServer()
+        // Node.js ilova ochilishi bilan emas, faqat xona egasi rejimida ishga tushadi.
+        showConnectionDialog()
+    }
+
+    private fun isPrivateLanHost(host: String): Boolean {
+        val parts = host.substringBefore(":").split(".").mapNotNull { it.toIntOrNull() }
+        if (parts.size != 4) return false
+        return parts[0] == 10 ||
+            (parts[0] == 172 && parts[1] in 16..31) ||
+            (parts[0] == 192 && parts[1] == 168)
     }
 
     private fun copyAssetTree(assetPath: String, target: File) {
@@ -110,16 +126,15 @@ class MainActivity : Activity() {
 
     private fun loadNodeLibraries(): Boolean {
         return try {
-            // Keep the load order used by the official Node.js Mobile Android sample.
             System.loadLibrary("native-lib")
             System.loadLibrary("node")
             true
         } catch (e: UnsatisfiedLinkError) {
             Log.e("ToshkentPoyga", "Node.js native libraries could not be loaded", e)
             AlertDialog.Builder(this)
-                .setTitle("O‘yin ishga tushmadi")
-                .setMessage("Android uchun Node.js kutubxonasi yuklanmadi. Tafsilot: ${e.message}")
-                .setPositiveButton("Yopish", null)
+                .setTitle("Xona serverini ishga tushirib bo‘lmadi")
+                .setMessage("Node.js native kutubxonasi yuklanmadi. Tafsilot: ${e.message}")
+                .setPositiveButton("OK", null)
                 .show()
             false
         } catch (e: SecurityException) {
@@ -133,15 +148,18 @@ class MainActivity : Activity() {
         if (nodeStarted) return
         nodeStarted = true
         val script = File(filesDir, "nodejs-project/server.js").absolutePath
+
         Thread({
             try {
                 val result = startNodeWithArguments(arrayOf("node", script))
                 Log.e("ToshkentPoyga", "Node.js server stopped with code $result")
+                nodeStarted = false
                 runOnUiThread {
-                    Toast.makeText(this, "O‘yin serveri to‘xtadi (kod: $result). Ilovani qayta oching.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "O‘yin serveri to‘xtadi (kod: $result).", Toast.LENGTH_LONG).show()
                 }
             } catch (e: Throwable) {
                 Log.e("ToshkentPoyga", "Node.js server failed to start", e)
+                nodeStarted = false
                 runOnUiThread {
                     AlertDialog.Builder(this)
                         .setTitle("O‘yin serveri xatosi")
@@ -168,19 +186,25 @@ class MainActivity : Activity() {
                 }
             }
             runOnUiThread {
-                if (ready) showConnectionDialog()
-                else Toast.makeText(this, "Mahalliy server 15 soniyada ishga tushmadi.", Toast.LENGTH_LONG).show()
+                if (ready) web.loadUrl(localUrl)
+                else {
+                    Toast.makeText(this, "Mahalliy server 15 soniyada ishga tushmadi.", Toast.LENGTH_LONG).show()
+                    showConnectionDialog()
+                }
             }
         }.start()
     }
 
     private fun showConnectionDialog() {
         AlertDialog.Builder(this)
-            .setTitle("Toshkent Poyga — o‘yin rejimi")
-            .setMessage("Internet yoki tashqi server kerak emas. Botlarga qarshi shu telefonda o‘ynang yoki shu Wi-Fi’dagi xona egasiga ulaning.")
+            .setTitle("Toshkent Poyga")
+            .setMessage("Internet yoki tashqi server kerak emas. Shu telefonda xona ochish yoki bir xil Wi-Fi’dagi xona egasiga ulanish mumkin.")
             .setItems(arrayOf("Shu telefon — xona ochish / botlar", "Boshqa telefonga ulanish")) { _, choice ->
                 if (choice == 0) {
-                    web.loadUrl(localUrl)
+                    if (loadNodeLibraries()) {
+                        startLocalNode()
+                        waitForLocalServer()
+                    }
                 } else {
                     showHostIpDialog()
                 }
@@ -196,15 +220,17 @@ class MainActivity : Activity() {
             textSize = 16f
             setText(prefs.getString("lan_host", "") ?: "")
         }
+
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(28, 8, 28, 0)
             addView(TextView(this@MainActivity).apply {
-                text = "Xona egasining telefonida ko‘rsatilgan Wi-Fi IP manzilini kiriting. Ikkala telefon bir xil Wi-Fi’da bo‘lishi kerak."
+                text = "Xona egasining Wi-Fi IP manzilini kiriting. Ikkala telefon bir xil Wi-Fi’da bo‘lishi kerak."
                 textSize = 14f
             })
             addView(input)
         }
+
         AlertDialog.Builder(this)
             .setTitle("Wi-Fi xona manzili")
             .setView(box)
@@ -212,13 +238,18 @@ class MainActivity : Activity() {
             .setPositiveButton("Ulanish") { _, _ ->
                 val ip = input.text.toString().trim()
                 val valid = ip.matches(Regex("^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}$")) &&
-                    ip.split(".").all { part -> val number = part.toIntOrNull(); number != null && number in 0..255 }
-                if (!valid) {
-                    Toast.makeText(this, "IP manzil noto‘g‘ri", Toast.LENGTH_LONG).show()
+                    ip.split(".").all { part ->
+                        val number = part.toIntOrNull()
+                        number != null && number in 0..255
+                    }
+
+                if (!valid || !isPrivateLanHost(ip)) {
+                    Toast.makeText(this, "Faqat bir xil Wi-Fi’dagi mahalliy IP manzil kiriting.", Toast.LENGTH_LONG).show()
                     showHostIpDialog()
                 } else {
                     prefs.edit().putString("lan_host", ip).apply()
-                    web.loadUrl("$localUrl?server=${Uri.encode(ip)}")
+                    // Client telefonida Node.js serverni ishga tushirmaymiz.
+                    web.loadUrl("http://$ip:3200/")
                 }
             }
             .setNegativeButton("Ortga") { _, _ -> showConnectionDialog() }
