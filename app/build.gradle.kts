@@ -3,43 +3,23 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val nodeProjectAssets = layout.buildDirectory.dir("generated/nodejs-project")
+val gameAssets = layout.buildDirectory.dir("generated/game-assets")
 
 android {
     namespace = "uz.rp.toshkentpoyga"
     compileSdk = 35
-    ndkVersion = "27.0.12077973"
 
     defaultConfig {
         applicationId = "uz.rp.toshkentpoyga"
         minSdk = 23
         targetSdk = 35
-        versionCode = 8
-        versionName = "1.7"
-
-        ndk {
-            abiFilters += listOf("arm64-v8a")
-        }
-
-        externalNativeBuild {
-            cmake {
-                cppFlags += ""
-                arguments += "-DANDROID_STL=c++_shared"
-            }
-        }
-    }
-
-    externalNativeBuild {
-        cmake {
-            path = file("CMakeLists.txt")
-            version = "3.22.1"
-        }
+        versionCode = 9
+        versionName = "1.8"
     }
 
     sourceSets {
         getByName("main") {
-            jniLibs.srcDir("libnode/bin")
-            assets.srcDir(nodeProjectAssets)
+            assets.srcDir(gameAssets)
         }
     }
 
@@ -53,18 +33,33 @@ android {
     }
 }
 
-val prepareNodeProject by tasks.registering(Copy::class) {
-    from(rootProject.file("server.js"))
-    from(rootProject.file("jang.js"))
-    from(rootProject.file("package.json"))
+val prepareGameAssets by tasks.registering(Copy::class) {
     from(rootProject.file("web")) { into("web") }
     from(rootProject.file("umumiy")) { into("umumiy") }
     from(rootProject.file("modellar")) { into("modellar") }
     from(rootProject.file("ovozlar")) { into("ovozlar") }
-    from(rootProject.file("node_modules")) { into("node_modules") }
-    into(nodeProjectAssets.map { it.dir("nodejs-project") })
+
+    from(rootProject.file("node_modules/three/build/three.module.min.js")) {
+        into("three")
+        rename { "three.js" }
+    }
+    from(rootProject.file("node_modules/three/examples/jsm/loaders/GLTFLoader.js")) {
+        into("three/loaders")
+    }
+    from(rootProject.file("node_modules/three/examples/jsm/utils/BufferGeometryUtils.js")) {
+        into("three/utils")
+    }
+    from(rootProject.file("node_modules/three/examples/jsm/libs/meshopt_decoder.module.js")) {
+        into("three/libs")
+    }
+
+    into(gameAssets)
 }
 
 tasks.named("preBuild").configure {
-    dependsOn(prepareNodeProject)
+    dependsOn(prepareGameAssets)
+}
+
+dependencies {
+    implementation("androidx.webkit:webkit:1.12.1")
 }
