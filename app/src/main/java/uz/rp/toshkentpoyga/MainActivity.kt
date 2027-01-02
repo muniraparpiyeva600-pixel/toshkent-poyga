@@ -11,6 +11,7 @@ import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ProgressBar
@@ -196,21 +197,57 @@ class MainActivity : Activity() {
     }
 
     private fun showConnectionDialog() {
-        AlertDialog.Builder(this)
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(28, 8, 28, 16)
+        }
+
+        val info = TextView(this).apply {
+            text = "Internet yoki tashqi server kerak emas. O‘yin bir xil Wi-Fi orqali ishlaydi."
+            textSize = 16f
+            setPadding(0, 0, 0, 20)
+        }
+
+        val hostButton = Button(this).apply {
+            text = "🏠  Shu telefon — xona ochish / botlar"
+            textSize = 15f
+            isAllCaps = false
+            minHeight = 60
+        }
+
+        val clientButton = Button(this).apply {
+            text = "📱  Boshqa telefonga ulanish"
+            textSize = 15f
+            isAllCaps = false
+            minHeight = 60
+        }
+
+        box.addView(info, LinearLayout.LayoutParams(-1, -2))
+        box.addView(hostButton, LinearLayout.LayoutParams(-1, 64).apply {
+            bottomMargin = 12
+        })
+        box.addView(clientButton, LinearLayout.LayoutParams(-1, 64))
+
+        val dialog = AlertDialog.Builder(this)
             .setTitle("Toshkent Poyga")
-            .setMessage("Internet yoki tashqi server kerak emas. Shu telefonda xona ochish yoki bir xil Wi-Fi’dagi xona egasiga ulanish mumkin.")
-            .setItems(arrayOf("Shu telefon — xona ochish / botlar", "Boshqa telefonga ulanish")) { _, choice ->
-                if (choice == 0) {
-                    if (loadNodeLibraries()) {
-                        startLocalNode()
-                        waitForLocalServer()
-                    }
-                } else {
-                    showHostIpDialog()
-                }
-            }
+            .setView(box)
             .setCancelable(false)
-            .show()
+            .create()
+
+        hostButton.setOnClickListener {
+            dialog.dismiss()
+            if (loadNodeLibraries()) {
+                startLocalNode()
+                waitForLocalServer()
+            }
+        }
+
+        clientButton.setOnClickListener {
+            dialog.dismiss()
+            showHostIpDialog()
+        }
+
+        dialog.show()
     }
 
     private fun showHostIpDialog() {
