@@ -38,7 +38,7 @@ const XABAR = {
   ping: m => { for (const [k, p] of m.p) { const o = xona?.oy.find(o => o.id === k); if (o) o.ping = p; const e = document.querySelector(`#royxat [data-id="${k}"] small`); if (e) e.textContent = p == null ? '' : `${p} ms` } },
   start: m => { if (poyga && poyga.start === m.vaqt) return; boshla(m) },
   aylana: m => { if (!poyga || m.id !== id) return; xabarYoz(`Aylana ${vaqtM(m.vaqt)}`, 2200) },
-  marra: m => { if (!poyga) return; poyga.marra.set(m.id, m); if (m.id === id) { poyga.tugadi = true; xabarYoz(`${m.orin}-o‘rin, ${vaqtM(m.vaqt)}`, 1e9); ovoz.signal(880, .5) } else if (!poyga.tugadi) xabarYoz(`${ismi(m.id)} marraga yetdi`, 2500) },
+  marra: m => { if (!poyga) return; poyga.marra.set(m.id, m); if (m.id === id) { poyga.tugadi = true; xabarYoz(m.orin === 1 ? '🏆 SIZ YUTDINGIZ!' : `${m.orin}-o‘rin`, 1e9); ovoz.signal(m.orin === 1 ? 1040 : 880, .5) } else if (!poyga.tugadi) xabarYoz(`${ismi(m.id)} ${m.orin === 1 ? 'yutdi' : 'marraga yetdi'}`, 2500) },
   natija: m => { natija = m; natijaChiz(); poyga = null; jang.tugat(); ekranga('natija') },
 };
 const xabar = m => { if (!(poyga && jang.xabar(m))) XABAR[m.t]?.(m) }, oz = () => xona?.oy.find(o => o.id === id), ismi = k => xona?.oy.find(o => o.id === k)?.ism ?? 'Haydovchi';
