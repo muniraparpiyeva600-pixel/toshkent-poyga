@@ -13,9 +13,9 @@ export class JangSahna {
     // Yo‘ldagi belgilar.
     this.bm = {}; this.ym = {}; for (const t of TURLAR) { const c = document.createElement('canvas'); c.width = c.height = 192; belgiChiz(c.getContext('2d'), 192, t); const x = new T.CanvasTexture(c); x.colorSpace = T.SRGBColorSpace; this.bm[t] = new T.SpriteMaterial({ map: x, transparent: true, depthWrite: false, fog: false, toneMapped: false }); this.ym[t] = nurM(QUROL[t].rang, .7) }
     const qutiG = new T.BoxGeometry(1.75, 1.75, 1.75);
-    const qutiM = {};
+    this.qutiM = {};
     for (const t of TURLAR) {
-      qutiM[t] = new T.MeshBasicMaterial({ color: QUROL[t].rang, transparent: true, opacity: .9, toneMapped: false });
+      this.qutiM[t] = new T.MeshBasicMaterial({ color: QUROL[t].rang, transparent: true, opacity: .9, toneMapped: false });
     }
     this.buyum = BUYUMLAR.map((b, i) => {
       const g = new T.Group(), quti = new T.Mesh(qutiG, qutiM.nitro), qirra = new T.LineSegments(new T.EdgesGeometry(qutiG), new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8 }));
@@ -58,7 +58,7 @@ export class JangSahna {
 
   buyumQoy(b, tur) { const q = this.buyum[b]; if (!tur && q.tur) { const c = rang(q.tur), p = q.g.position; for (let i = 0; i < 10; i++) this.uchqun(p.x, 1.2, p.z, (Math.random() - .5) * 7, Math.random() * 4, (Math.random() - .5) * 7, .5, .45, c, 6) } q.tur = tur; if (tur) {
       q.s.material = this.bm[tur]; q.y.material = this.ym[tur];
-      q.quti.material = qutiM[tur]; q.qirra.material.color.set(QUROL[tur].rang);
+      q.quti.material = this.qutiM[tur]; q.qirra.material.color.set(QUROL[tur].rang);
       q.o = 0;
     } }
   jismQoy(j) { this._ol(j.n); const g = this.yasa[j.tur](j); g.position.set(j.x, 0, j.z); this.s.add(g); this.jism.set(j.n, { ...j, g, xx: 0, xz: 0, tug: this.vaqt }) }
