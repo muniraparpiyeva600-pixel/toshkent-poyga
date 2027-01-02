@@ -197,9 +197,12 @@ class MainActivity : Activity() {
     }
 
     private fun showConnectionDialog() {
+        val density = resources.displayMetrics.density
+        fun dp(value: Int): Int = (value * density + 0.5f).toInt()
+
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(28, 8, 28, 16)
+            setPadding(dp(20), dp(8), dp(20), dp(16))
         }
 
         val info = TextView(this).apply {
@@ -223,10 +226,10 @@ class MainActivity : Activity() {
         }
 
         box.addView(info, LinearLayout.LayoutParams(-1, -2))
-        box.addView(hostButton, LinearLayout.LayoutParams(-1, 64).apply {
-            bottomMargin = 12
+        box.addView(hostButton, LinearLayout.LayoutParams(-1, dp(56)).apply {
+            bottomMargin = dp(12)
         })
-        box.addView(clientButton, LinearLayout.LayoutParams(-1, 64))
+        box.addView(clientButton, LinearLayout.LayoutParams(-1, dp(56)))
 
         val dialog = AlertDialog.Builder(this)
             .setTitle("Toshkent Poyga")
