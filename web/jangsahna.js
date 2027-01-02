@@ -12,7 +12,7 @@ export class JangSahna {
     const yer = (w, m) => new T.Mesh(new T.PlaneGeometry(w, w).rotateX(-Math.PI / 2), m), nurM = (r, o = 1) => new T.MeshBasicMaterial({ map: nur, color: r, opacity: o, ...QOSH }), spr = (r, o = 1) => new T.SpriteMaterial({ map: nur, color: r, opacity: o, ...QOSH });
     // Yo‘ldagi belgilar.
     this.bm = {}; this.ym = {}; for (const t of TURLAR) { const c = document.createElement('canvas'); c.width = c.height = 192; belgiChiz(c.getContext('2d'), 192, t); const x = new T.CanvasTexture(c); x.colorSpace = T.SRGBColorSpace; this.bm[t] = new T.SpriteMaterial({ map: x, transparent: true, depthWrite: false, fog: false, toneMapped: false }); this.ym[t] = nurM(QUROL[t].rang, .7) }
-    const qutiG = new T.BoxGeometry(1.75, 1.75, 1.75);
+    const qutiG = new T.BoxGeometry(2.15, 2.15, 2.15);
     this.qutiM = {};
     for (const t of TURLAR) {
       this.qutiM[t] = new T.MeshBasicMaterial({ color: QUROL[t].rang, transparent: true, opacity: .9, toneMapped: false });
@@ -56,7 +56,7 @@ export class JangSahna {
   tozala() { for (const n of [...this.jism.keys()]) this._ol(n); for (const a of this.aura.values()) this.s.remove(a.g); this.aura.clear(); for (const b of this.buyum) b.tur = null; for (const u of this.u) u.v = 0; for (const t of this.tol) t.v = 0; for (const o of this.S.mash.values()) { o.yoq = o.mil = false; o.hop = null } }
   _ol(n) { const j = this.jism.get(n); if (j) { this.s.remove(j.g); this.jism.delete(n) } }
 
-  buyumQoy(b, tur) { const q = this.buyum[b]; if (!tur && q.tur) { const c = rang(q.tur), p = q.g.position; for (let i = 0; i < 10; i++) this.uchqun(p.x, 1.2, p.z, (Math.random() - .5) * 7, Math.random() * 4, (Math.random() - .5) * 7, .5, .45, c, 6) } q.tur = tur; if (tur) {
+  buyumQoy(b, tur) { const q = this.buyum[b]; if (!q) return; if (!tur && q.tur) { const c = rang(q.tur), p = q.g.position; for (let i = 0; i < 10; i++) this.uchqun(p.x, 1.2, p.z, (Math.random() - .5) * 7, Math.random() * 4, (Math.random() - .5) * 7, .5, .45, c, 6) } q.tur = tur; q.g.visible = !!tur; if (tur) {
       q.s.material = this.bm[tur]; q.y.material = this.ym[tur];
       q.quti.material = this.qutiM[tur]; q.qirra.material.color.set(QUROL[tur].rang);
       q.o = 0;
@@ -76,7 +76,7 @@ export class JangSahna {
   // t: server vaqti; kor: Map id -> ko‘rinish; H: Map id -> { shield, nitro, orqa, magnit, himoya, olik } (server vaqti).
   yangila(t, dt, kor, H) {
     this.vaqt += dt; const k = this.S.kam.position, w = this.vaqt; this.qalqonM.uniforms.t.value = w;
-    for (const b of this.buyum) { const p = b.g.position, d = (p.x - k.x) ** 2 + (p.z - k.z) ** 2, bor = b.tur && d < 75e3; b.g.visible = !!bor; if (!bor) continue; b.o = Math.min(1, b.o + dt * 3); const o = b.o * (2 - b.o); b.s.position.y = 1.45 + Math.sin(w * 2.4 + b.f) * .16; b.s.scale.setScalar(1.65 * o); b.quti.position.y = 1.15 + Math.sin(w * 2.1 + b.f) * .12; b.quti.rotation.x += dt * 1.15; b.quti.rotation.y += dt * 1.8; b.qirra.position.copy(b.quti.position); b.qirra.rotation.copy(b.quti.rotation); b.y.scale.setScalar(o) }
+    for (const b of this.buyum) { const p = b.g.position, d = (p.x - k.x) ** 2 + (p.z - k.z) ** 2, bor = !!b.tur && d < 160e3; b.g.visible = !!bor; if (!bor) continue; b.o = Math.min(1, b.o + dt * 3); const o = b.o * (2 - b.o); b.s.position.y = 1.45 + Math.sin(w * 2.4 + b.f) * .16; b.s.scale.setScalar(1.65 * o); b.quti.position.y = 1.25 + Math.sin(w * 2.1 + b.f) * .16; b.quti.rotation.x += dt * 1.15; b.quti.rotation.y += dt * 1.8; b.qirra.position.copy(b.quti.position); b.qirra.rotation.copy(b.quti.rotation); b.y.scale.setScalar(o) }
     for (const j of this.jism.values()) {
       const g = j.g; if (j.yurar) { const T1 = Math.min(.3, (t - j.t) / 1000 || 0), f = Math.exp(-(t - (j.tx ?? t)) / 80); g.position.set(j.x + j.vx * T1 + j.xx * f, 0, j.z + j.vz * T1 + j.xz * f); g.rotation.y = Math.atan2(-j.vz, j.vx); if (j.tur === 'shunt') { g.nur1.scale.setScalar(3.4 + Math.sin(w * 30) * .5); j.iz = (j.iz || 0) + dt * 90; while (j.iz > 1) { j.iz--; this.uchqun(g.position.x, .95 + (Math.random() - .5) * .5, g.position.z, j.vx * .15 + (Math.random() - .5) * 3, (Math.random() - .3) * 2, j.vz * .15 + (Math.random() - .5) * 3, .9 + Math.random() * .5, .4, this.shC ??= rang('shunt')) } } continue }
       // Oldinga otilgan mina havodan uchib boradi.
