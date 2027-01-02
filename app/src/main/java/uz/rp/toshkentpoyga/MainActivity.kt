@@ -87,6 +87,7 @@ class MainActivity : Activity() {
         try {
             val version = packageManager.getPackageInfo(packageName, 0).versionCode
             if (prefs.getInt("assets_version", -1) != version) {
+                File(filesDir, "nodejs-project").deleteRecursively()
                 copyAssetTree("nodejs-project", File(filesDir, "nodejs-project"))
                 prefs.edit().putInt("assets_version", version).apply()
             }
